@@ -17,7 +17,6 @@ export interface ThreadSummary {
    * thread's only placement (`nodes.project_id` on the server).
    */
   projectId: string | null;
-  maxAgentDispatches: number | null;
   /** `null` = settings default; `-1` on the wire means unbounded. */
   maxWaves: number | null;
   maxTotalOutputTokens: number | null;

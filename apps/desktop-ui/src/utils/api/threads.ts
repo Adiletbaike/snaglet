@@ -72,12 +72,6 @@ function normalizeThreadSummary(raw: unknown): ThreadSummary {
       thread.projectId == null && thread.project_id == null
         ? null
         : String(thread.projectId ?? thread.project_id),
-    maxAgentDispatches:
-      typeof thread.maxAgentDispatches === 'number'
-        ? thread.maxAgentDispatches
-        : typeof thread.max_agent_dispatches === 'number'
-          ? thread.max_agent_dispatches
-          : null,
     dispatchMode,
     parentThreadId:
       thread.parentThreadId == null && thread.parent_thread_id == null
