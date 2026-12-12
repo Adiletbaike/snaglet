@@ -238,7 +238,7 @@ describe('strings · escapeRegex', () => {
   });
 });
 
-describe('text · wordCount', () => {
+describe('strings · wordCount', () => {
   it('counts whitespace-delimited words across runs and newlines', () => {
     expect(wordCount('hello world')).toBe(2);
     expect(wordCount('  one   two  three ')).toBe(3);
@@ -252,7 +252,7 @@ describe('text · wordCount', () => {
   });
 });
 
-describe('text · escapeXml', () => {
+describe('strings · escapeXml', () => {
   it('escapes each of the five XML predefined entities', () => {
     expect(escapeXml('&')).toBe('&amp;');
     expect(escapeXml('<')).toBe('&lt;');

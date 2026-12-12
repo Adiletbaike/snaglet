@@ -1,5 +1,5 @@
 /**
- * String case conversion utilities
+ * String utilities used by both frontend and backend
  */
 
 /** Convert a snake_case string to camelCase. */
@@ -91,4 +91,31 @@ export function escapeRegex(value: string): string {
  */
 export function escapeMarkdownLinkLabel(label: string): string {
   return label.replace(/[\r\n]+/g, ' ').replace(/[[\]\\]/g, '\\$&');
+}
+
+export function wordCount(text: string): number {
+  return text.trim().split(/\s+/).filter(Boolean).length;
+}
+
+/** `plural(1, 'row')` → `"1 row"`; `plural(2, 'entry', 'entries')` → `"2 entries"`. */
+export function plural(count: number, one: string, many = `${one}s`): string {
+  return `${count} ${count === 1 ? one : many}`;
+}
+
+/** Extract the first character of a name as an uppercase initial, with fallback. */
+export function getInitial(name: string, fallback = '?'): string {
+  return (name.trim()[0] ?? fallback).toUpperCase();
+}
+
+/**
+ * Escape a string for safe inclusion in XML/SVG content.
+ * Handles the 5 XML predefined nodes.
+ */
+export function escapeXml(str: string): string {
+  return str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&apos;');
 }
