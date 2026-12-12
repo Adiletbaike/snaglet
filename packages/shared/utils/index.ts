@@ -20,9 +20,7 @@ export {
 // Number utilities
 export { formatUptime, formatBytes, clampInt } from './numbers';
 
-// Text utilities
-export { wordCount, plural, getInitial, findAndReplace, escapeXml } from './text';
-export type { FindReplaceResult, FindReplaceOptions } from './text';
+// Markdown utilities
 export { maskCodeRegions } from './markdownCode';
 
 // File utilities
@@ -50,7 +48,7 @@ export {
   requireString,
 } from './type-guards';
 
-// String case conversion & text helpers
+// String utilities
 export {
   snakeToCamel,
   toSnakeCase,
@@ -64,6 +62,10 @@ export {
   flattenTextBlocks,
   escapeRegex,
   escapeMarkdownLinkLabel,
+  wordCount,
+  plural,
+  getInitial,
+  escapeXml,
 } from './strings';
 
 // Error utilities and classes
