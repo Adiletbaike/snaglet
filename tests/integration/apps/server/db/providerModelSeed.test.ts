@@ -65,7 +65,7 @@ async function modelsFingerprint(client: Pick<DbClient, 'query'>): Promise<strin
 // lm-studio) are deliberately absent — their models describe one laptop.
 const SEEDED_MODEL_COUNTS: Record<string, number> = {
   anthropic: 16,
-  codex: 9,
+  codex: 11,
   copilot: 30,
   deepseek: 2,
   google: 14,
