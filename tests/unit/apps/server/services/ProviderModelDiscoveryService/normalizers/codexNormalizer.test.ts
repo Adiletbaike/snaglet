@@ -68,12 +68,12 @@ describe('discoverCodexModels', () => {
 
     expect(ids).toContain('gpt-6.1-sol');
     expect(ids).toContain('gpt-6-astra');
-    // Retired Codex models are no longer offered (#228).
-    expect(ids).not.toContain('gpt-5.5');
-    expect(ids).not.toContain('gpt-5.4');
-    expect(ids).not.toContain('gpt-5.4-mini');
-    expect(ids).not.toContain('gpt-5.3-codex');
-    expect(ids).not.toContain('gpt-5.2');
+    // Only codex-latest is gone for everyone (#228); the rest still work with an API key.
+    expect(ids).toContain('gpt-5.5');
+    expect(ids).toContain('gpt-5.4');
+    expect(ids).toContain('gpt-5.4-mini');
+    expect(ids).toContain('gpt-5.3-codex');
+    expect(ids).toContain('gpt-5.2');
     expect(ids).not.toContain('codex-latest');
     expect(ids).toContain('gpt-5.2-codex'); // curated list is unfiltered for API keys
     expect(models.every((model) => model.supportsVision)).toBe(true);

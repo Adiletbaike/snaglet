@@ -157,6 +157,8 @@ INSERT INTO public.models (
 ) VALUES
   ('codex:gpt-6-astra', 'codex', 'gpt-6-astra', 'GPT-6 Astra', 'Complex reasoning and coding; standard Codex context window', 'gpt-6', NULL, 128000, true, true, true, 'llm', NULL, -1, '{}'::jsonb),
   ('codex:gpt-6.1-sol', 'codex', 'gpt-6.1-sol', 'GPT-6.1 Sol', 'Coding and everyday work; standard Codex context window', 'gpt-6', 500000, 128000, true, true, true, 'llm', NULL, -1, '{}'::jsonb),
+  ('codex:gpt-5.3-codex', 'codex', 'gpt-5.3-codex', 'GPT-5.3 Codex', 'Core Codex model', 'gpt-5', 400000, 128000, true, true, true, 'llm', NULL, 3, '{"lifecycle": "deprecated"}'::jsonb),
+  ('codex:gpt-5.2', 'codex', 'gpt-5.2', 'GPT-5.2', 'Core Codex model', 'gpt-5', 400000, 128000, true, true, true, 'llm', NULL, 5, '{"lifecycle": "deprecated"}'::jsonb),
   ('codex:gpt-5.6-luna', 'codex', 'gpt-5.6-luna', 'gpt-5.6-luna', '', NULL, 372000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-5.6-sol', 'codex', 'gpt-5.6-sol', 'GPT-5.6 Sol', '', NULL, 372000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),
   ('codex:gpt-5.6-terra', 'codex', 'gpt-5.6-terra', 'GPT 5.6 Terra', '', NULL, 372000, 128000, true, true, false, 'llm', NULL, 999, '{}'::jsonb),

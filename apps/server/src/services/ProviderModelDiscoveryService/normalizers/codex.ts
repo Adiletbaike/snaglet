@@ -48,12 +48,17 @@ const CODEX_KNOWN_MODELS: Array<Omit<DiscoveredModel, 'alreadyImported'>> = [
     output: 128_000,
     family: 'gpt-6',
   }),
+  mk('gpt-5.5', 'GPT-5.5', { reasoning: true, context: 400_000, output: 128_000 }),
+  mk('gpt-5.4', 'GPT-5.4', { reasoning: true, context: 400_000, output: 128_000 }),
+  mk('gpt-5.4-mini', 'GPT-5.4 Mini', { reasoning: true, context: 400_000, output: 128_000 }),
+  mk('gpt-5.3-codex', 'GPT-5.3 Codex', { reasoning: true, context: 400_000, output: 128_000 }),
   mk('gpt-5.3-codex-spark', 'GPT-5.3 Codex Spark', {
     reasoning: true,
     context: 400_000,
     output: 128_000,
   }),
   mk('gpt-5.2-codex', 'GPT-5.2 Codex', { reasoning: true, context: 400_000, output: 128_000 }),
+  mk('gpt-5.2', 'GPT-5.2', { reasoning: true, context: 400_000, output: 128_000 }),
   mk('gpt-5.1-codex-max', 'GPT-5.1 Codex Max', {
     reasoning: true,
     context: 400_000,

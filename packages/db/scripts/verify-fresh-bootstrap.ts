@@ -610,7 +610,7 @@ async function main(): Promise<void> {
     // pulled, and must come from local discovery instead.
     const SEEDED_MODEL_COUNTS: Array<[string, number]> = [
       ['anthropic', 16],
-      ['codex', 9],
+      ['codex', 11],
       ['copilot', 30],
       ['deepseek', 2],
       ['google', 14],
