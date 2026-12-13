@@ -190,19 +190,6 @@ export function registerThreadCrudRoutes(router: Router): void {
       const body = (req.body ?? {}) as Record<string, unknown>;
       rejectPlacementFields(body, 'update');
       const title = asNonEmptyString(body.title);
-      // `max_agent_dispatches` ("Max per-agent dispatches") is inert: the
-      // dispatch loop does not read it. It is still accepted and persisted
-      // (not rejected) so an older caller or UI request doesn't 400.
-      const rawDispatches = body.max_agent_dispatches;
-      const maxAgentDispatches =
-        rawDispatches === null
-          ? null
-          : typeof rawDispatches === 'number' &&
-              Number.isInteger(rawDispatches) &&
-              rawDispatches > 0
-            ? rawDispatches
-            : undefined;
-
       const projectId = readProjectId(body);
       const sortOrder = readSortOrder(body);
 
@@ -273,27 +260,19 @@ export function registerThreadCrudRoutes(router: Router): void {
         !title &&
         projectId === undefined &&
         sortOrder === undefined &&
-        maxAgentDispatches === undefined &&
         maxWaves === undefined &&
         maxTotalOutputTokens === undefined &&
         threadSystemPrompt === undefined &&
         dispatchMode === undefined
       ) {
         throw new AppError(
-          'title, project_id, sort_order, max_agent_dispatches, max_waves, max_total_output_tokens, thread_system_prompt, or dispatch_mode is required',
+          'title, project_id, sort_order, max_waves, max_total_output_tokens, thread_system_prompt, or dispatch_mode is required',
           ErrorCode.VALIDATION_ERROR,
           HTTP_STATUS.BAD_REQUEST
         );
       }
 
-      // Capture the prior values of every NARRATED setting so we only emit on a
-      // REAL change — a no-op PATCH should not write a thread_event. One read
-      // covers all three; emitted after a successful update in whichever branch
-      // runs below. `max_agent_dispatches` is deliberately not narrated: the
-      // dispatch loop does not read it (see the note above), so an event for
-      // it would tell agents about a knob that does nothing. The same read
-      // supplies the project the thread is leaving, so a move to the project it
-      // is already in is a no-op that emits nothing.
+      // Read prior settings and placement so no-op updates emit no events.
       let priorDispatchMode: 'all' | 'mentioned' | null = null;
       let priorMaxWaves: number | null = null;
       let priorMaxTotalOutputTokens: number | null = null;
@@ -369,7 +348,6 @@ export function registerThreadCrudRoutes(router: Router): void {
       // project change without sort_order lands at the top of that list.
       if (fromProjectId !== undefined) input.projectId = projectId;
       if (sortOrder !== undefined) input.sortOrder = sortOrder;
-      if (maxAgentDispatches !== undefined) input.maxAgentDispatches = maxAgentDispatches;
       if (maxWaves !== undefined) input.maxWaves = maxWaves;
       if (maxTotalOutputTokens !== undefined) input.maxTotalOutputTokens = maxTotalOutputTokens;
       if (threadSystemPrompt !== undefined) input.threadSystemPrompt = threadSystemPrompt;
