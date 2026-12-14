@@ -52,6 +52,8 @@ const PALETTE_NOTES: Record<ThemeTokenKey, string> = {
   'color-node-tool': 'tool icons',
   'color-node-memory': 'memory accents',
   'color-node-image': 'image icons',
+  'color-node-file': 'file icons and chips',
+  'color-node-folder': 'folder icons and chips',
 };
 
 /** The color layer for `palette`, section by section. */
@@ -242,7 +244,6 @@ export function themeSections(palette: ThemePalette = defaultTheme): Section[] {
           'color-mix(in srgb, var(--color-node-container) 16%, var(--disabled))',
         ],
         ['--color-node-doc-bg', 'color-mix(in srgb, var(--color-node-doc) 16%, var(--disabled))'],
-        ['--color-node-file', 'var(--color-select-blue)', 'a fixed blue, not the Doc color'],
         [
           '--color-node-thread-bg',
           'color-mix(in srgb, var(--color-node-thread) 16%, var(--disabled))',

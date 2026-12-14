@@ -1,9 +1,8 @@
 // Theme guard — the Doc color recolors docs, nothing else.
 //
 // `--color-node-doc` is the user's Doc color (Settings → Theme, and agents'
-// change_color_theme). Calendar blue, blue select options, info states and
-// project-file panes read their own fixed blue (`--color-select-blue`, the
-// default Doc color's hex), so changing the Doc color does not recolor them.
+// change_color_theme). Calendar blue, blue select options and info states
+// use a fixed blue. Project files and folders have their own colors.
 //
 // DOC_SURFACES is the reviewed list of files that may read the Doc color,
 // each because it paints doc icons or doc pills. Adding a file is a review
@@ -94,7 +93,12 @@ describe('theme guard: Doc color scope', () => {
     expect(tokens.get('--color-select-blue')?.trim()).toBe(
       tokens.get(DOC_TOKEN)?.split('//')[0]?.trim()
     );
-    for (const name of ['--color-select-blue', '--color-info', '--color-node-file']) {
+    for (const name of [
+      '--color-select-blue',
+      '--color-info',
+      '--color-node-file',
+      '--color-node-folder',
+    ]) {
       expect({ name, followsDoc: followsDoc(name) }).toEqual({ name, followsDoc: false });
     }
   });
