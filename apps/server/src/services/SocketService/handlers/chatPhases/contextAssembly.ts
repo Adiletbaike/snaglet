@@ -14,6 +14,7 @@ import {
   type ContextBudget,
 } from '@server/services/ContextWindowService';
 import type { Message } from '@server/services/SocketService/types';
+import type { ProviderMessage } from '@server/services/ProviderChatService/types';
 import type { HistoryFoldState } from '@server/services/contextWindow/historyFold';
 import { composeSystemPrompt } from '@server/services/SystemPromptComposer';
 import { toolDiscoveryReminder } from '@server/services/SystemPromptComposer/blocks/toolDiscoveryBlock';
@@ -35,7 +36,12 @@ import { budgetSettings } from '@server/services/settings/categories/budget';
 import { logger } from '@server/config/logger';
 import { toolSettings } from '@server/services/settings/categories/tool';
 import { buildReplayPayload, type ReplayWatermark } from './replayLoader';
-import { buildMemoryRecallSegment } from '@server/services/summary/memoryRecallSegment';
+import {
+  recallMemoriesForTurn,
+  renderMemoryRecallSegment,
+  type RecalledMemory,
+} from '@server/services/summary/memoryRecallSegment';
+import { dropRecalledMemoriesInPayload } from '@server/services/summary/memoryRecallInContext';
 import { saveCompaction } from '@server/services/compaction/compactionRecord';
 import { flattenTextBlocks } from '@snaglet/shared/utils';
 import type { ToolAccessConfig } from '@snaglet/shared/types';
@@ -117,6 +123,12 @@ export interface ModelAttemptContext {
    * uncompressible — a run must never lose sight of its own exchanges.
    */
   readonly currentRunBoundary: number;
+  /**
+   * Rebuilds the turn-context tail against `sent`, the payload about to go out,
+   * so a recalled memory whose earlier appearance was condensed, compressed or
+   * folded out of it is sent after all. Updates `sent` and `agentMessages`.
+   */
+  readonly refreshRecalledMemories: (sent: ProviderMessage[]) => void;
 }
 
 export async function assembleAgentTurnContext({
@@ -180,7 +192,7 @@ export async function assembleAgentTurnContext({
   const runParams = await resolveRunParams({ threadId: deps.session.threadId });
   const wakeNote = await buildAutomationWakeNote(deps.wakeOrigin, agent.id);
   // Recall once per wake, even if the first model with memory tools is a fallback.
-  let recall: Promise<string | null> | undefined;
+  let recall: Promise<RecalledMemory[]> | undefined;
   const turn = {
     deps,
     shared,
@@ -190,7 +202,7 @@ export async function assembleAgentTurnContext({
     runParams,
     wakeNote,
     recallMemory: () =>
-      (recall ??= buildMemoryRecallSegment({
+      (recall ??= recallMemoriesForTurn({
         agentId: agent.id,
         agentName: agent.name,
         threadId: deps.session.threadId,
@@ -218,7 +230,7 @@ async function assembleModelContext(
     threadAgentOverride: SystemPromptContext['threadAgentOverride'];
     runParams: SystemPromptContext['runParams'];
     wakeNote: string | null;
-    recallMemory: () => Promise<string | null>;
+    recallMemory: () => Promise<RecalledMemory[]>;
   },
   candidate: ModelCandidate
 ) {
@@ -335,6 +347,7 @@ async function assembleModelContext(
   const hasMemoryTools = agentTools.some(
     (at) => at.tool.id === 'memory' || at.tool.id.startsWith('memory_')
   );
+  const recalledMemories = hasMemoryTools ? await turn.recallMemory() : [];
   const turnContextData = [
     composeTurnContextData(promptContext),
     turn.wakeNote,
@@ -342,7 +355,6 @@ async function assembleModelContext(
     // The search-before-you-say-no rule again, after the whole history, where
     // an agent deep in a conversation still reads it (toolDiscoveryBlock).
     toolDiscoveryReminder(advertisedTools),
-    hasMemoryTools ? await turn.recallMemory() : null,
   ]
     .filter((s): s is string => typeof s === 'string' && s.length > 0)
     .join('\n\n');
@@ -373,6 +385,7 @@ async function assembleModelContext(
     },
     systemBlocks,
     turnContextData,
+    recalledMemories,
   };
 }
 
@@ -386,6 +399,7 @@ export async function prepareModelAttemptContext({
   threadBlockedTools = [],
   toolAccess,
   turnContextData,
+  recalledMemories = [],
   currentRunId = null,
 }: {
   deps: RunAgentTurnDeps;
@@ -401,10 +415,11 @@ export async function prepareModelAttemptContext({
   toolAccess: ToolAccessConfig;
   /**
    * Leading portion of the ephemeral turn-context tail (coordinates/project
-   * data + the once-per-turn recalled-memories block), from
-   * assembleAgentTurnContext.
+   * data), from assembleAgentTurnContext.
    */
   turnContextData: string;
+  /** This turn's recalled memories; the ones the payload already shows are left out of the tail. */
+  recalledMemories?: RecalledMemory[];
   /**
    * The run this attempt belongs to. The turn loop creates its row before
    * calling here, so the prior-run hint must skip it to find the run before.
@@ -516,6 +531,7 @@ export async function prepareModelAttemptContext({
   // appended fresh after all history, carrying the
   // volatile context that would otherwise bust the system-prompt cache:
   //   - coordinates + project scope + soft-threshold note (turnContextData)
+  //   - the recalled memories the payload does not already show
   //   - the prior-run hint
   // Pane layout is not pushed here — agents pull it on demand via the
   // get_user_pane_layout tool (live client read), so the wake tail stays lean.
@@ -526,11 +542,25 @@ export async function prepareModelAttemptContext({
     currentRunId,
   });
   const who = `${agent.name ?? agent.id} @ thread ${deps.session.threadId}`;
-  const turnContextMessage = buildTurnContextMessage([
-    turnContextData,
-    priorRunHint?.text ?? null,
-    visionAccessSegment,
-  ]);
+  const buildTail = (
+    sent: readonly ProviderMessage[] = agentMessages
+  ): ReturnType<typeof buildTurnContextMessage> =>
+    buildTurnContextMessage([
+      turnContextData,
+      renderMemoryRecallSegment(dropRecalledMemoriesInPayload(recalledMemories, sent)),
+      priorRunHint?.text ?? null,
+      visionAccessSegment,
+    ]);
+  const turnContextMessage = buildTail();
+  const refreshRecalledMemories = (sent: ProviderMessage[]): void => {
+    if (recalledMemories.length === 0) return;
+    const tail = buildTail(sent);
+    if (!tail) return;
+    for (const list of new Set<ProviderMessage[]>([agentMessages, sent])) {
+      const at = list.findIndex((message) => 'ephemeral' in message && message.ephemeral);
+      if (at >= 0 && list[at].content !== tail.content) list[at] = tail;
+    }
+  };
   // Non-null only when a vision segment genuinely landed in this attempt's
   // payload. Carried out so the caller can confirm it against this attempt's
   // provider result rather than against whatever ran last.
@@ -589,6 +619,7 @@ export async function prepareModelAttemptContext({
     compactionCarryForward,
     contextWatermark,
     currentRunBoundary,
+    refreshRecalledMemories,
   };
 }
 
